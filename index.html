@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Driver trip planner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<style>
+:root{--bg:#fff;--surface:#fff;--ink:#14202b;--mute:#667585;--line:#d9e0e6;--accent:#0a6b66;--accent-ink:#fff;--chip:#d5ece9;--chip-ink:#06403c;--today:#ffe9a8;--danger:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans Malayalam",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:820px){main{grid-template-columns:1.6fr 1fr;align-items:start}}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+h1,h2{margin:0;font-size:18px}
+header h1{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:40px;touch-action:manipulation}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+:is(button,input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow div{text-align:center;color:var(--mute);font-size:12px;padding:4px 0}
+.day{min-height:72px;border:1px solid var(--line);border-radius:6px;padding:3px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
+.day.out{opacity:.35}
+.day.today{background:var(--today)}
+.day.sel{outline:2px solid var(--accent)}
+.day b{font-size:12px}
+.chip{background:var(--chip);color:var(--chip-ink);border-radius:4px;font-size:11px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.mid{border-radius:0;margin:0 -4px;padding-left:8px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.top h2{flex:1}
+.trip{border-left:4px solid var(--accent);padding:8px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.trip .t{font-weight:600}
+.trip .m{color:var(--mute);font-size:13px}
+.acts{display:flex;gap:8px;margin-top:6px}
+.acts button{font-size:13px;min-height:36px}
+.acts .del{color:var(--danger)}
+.empty{color:var(--mute);padding:8px 0}
+.stat{color:var(--mute);font-size:13px;margin-top:8px}
+dialog{border:0;padding:0;border-radius:14px;background:var(--surface);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:grid;gap:10px;padding:16px}
+form h2{margin-bottom:2px}
+label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-height:44px}
+.step{display:grid;grid-template-columns:48px 1fr 48px;gap:6px}
+.step input{text-align:center}
+.step button{font-size:20px;padding:0}
+.places{display:flex;flex-wrap:wrap;gap:6px}
+.places button{min-height:32px;font-size:13px;padding:2px 10px;border-radius:16px;background:var(--chip);color:var(--chip-ink);border-color:transparent}
+.warn{color:var(--danger);font-size:13px;min-height:1em}
+.btns{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.btns button{min-height:48px}
+.fab{display:none}
+body{font-weight:600}
+h1,h2,.trip .t{font-weight:800}
+label,.dow div,.stat{font-weight:700}
+.trip .m,.empty{color:#46535f;font-weight:600}
+.chip{font-weight:700}
+.chip.has{background:#ffe066;color:#3a2e00}
+.day.off b,.dow .off{color:#d32f2f}
+.day.hol{background:#fdecea;border-color:#f3b7b1}
+.day.today.hol{background:var(--today)}
+.hn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10px;line-height:1.15;color:#c62828;font-weight:800;overflow:hidden}
+.hols{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hchip{background:#fdecea;color:#c62828;border:1px solid #f3b7b1;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:800}
+.holnote{background:#fdecea;color:#c62828;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700}
+@media(max-width:600px){.hn{font-size:8px;line-height:1.1}}
+.who{background:#ffe066;color:#3a2e00;padding:1px 10px;border-radius:12px;font-weight:800;display:inline-block;margin:2px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 8px 8px 14px;border-radius:24px;display:none;align-items:center;gap:8px;z-index:20;max-width:calc(100% - 24px)}
+.toast.on{display:flex}
+.toast button{background:transparent;color:var(--bg);border:1px solid currentColor;min-height:32px;border-radius:16px}
+@media(max-width:600px){
+main{padding:8px;gap:10px;padding-bottom:84px}
+section{padding:10px}
+h1{font-size:16px}
+header{gap:4px}
+.day{min-height:56px;padding:3px 2px}
+.chip{font-size:0;height:6px;padding:0;border-radius:3px}
+.chip.mid{margin:0 -2px;border-radius:0}
+dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.fab{display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--accent);color:var(--accent-ink);border:0;border-radius:28px;min-height:52px;padding:0 20px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.top .primary{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <header>
+      <button id="prev" aria-label="Previous month">‹</button>
+      <h1 id="title"></h1>
+      <button id="today">Today</button>
+      <button id="next" aria-label="Next month">›</button>
+    </header>
+    <div class="dow" id="dow"></div>
+    <div class="grid" id="grid"></div>
+    <div class="stat" id="stat"></div>
+    <div class="hols" id="hols"></div>
+  </section>
+  <section>
+    <div class="top"><h2 id="dayTitle"></h2><button class="primary" id="add">+ ട്രിപ്പ് ചേർക്കുക</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<button class="fab" id="fab" type="button">+ ട്രിപ്പ് ചേർക്കുക</button>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">തിരികെ</button></div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="fTitle">ട്രിപ്പ് ചേർക്കുക</h2>
+    <label>തുടങ്ങുന്ന തീയതി<input type="date" id="date" required></label>
+    <label>ദിവസങ്ങൾ
+      <div class="step">
+        <button type="button" id="dm" aria-label="ദിവസം കുറയ്ക്കുക">−</button>
+        <input type="number" id="days" inputmode="numeric" min="1" max="60" value="1" required>
+        <button type="button" id="dp" aria-label="ദിവസം കൂട്ടുക">+</button>
+      </div>
+    </label>
+    <label>സ്ഥലം / റൂട്ട്<input id="route" required placeholder="ഉദാ: Mysore, Ooty" autocomplete="off"></label>
+    <div class="places" id="places"></div>
+    <label>യാത്രക്കാരൻ / ഉപഭോക്താവ്<input id="who" placeholder="പേര്"></label>
+    <label>കുറിപ്പുകൾ<textarea id="notes" rows="2"></textarea></label>
+    <div class="warn" id="warn" role="alert"></div>
+    <div class="btns">
+      <button type="button" id="cancel">റദ്ദാക്കുക</button>
+      <button type="submit" class="primary" id="saveBtn">സേവ് ചെയ്യുക</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const API_URL="https://script.google.com/macros/s/AKfycbxuCGFoGsfwa7OUMpSwUMYvw7uvxY1PwJjqJ2uP45o22vqhtWi8zENYZvt65UiTzLT4Og/exec";   // paste your Apps Script Web App URL (ends with /exec)
+let TOKEN="";try{TOKEN=localStorage.getItem("pin")||""}catch(e){}
+if(!TOKEN&&API_URL){TOKEN=prompt("PIN")||"";try{localStorage.setItem("pin",TOKEN)}catch(e){}}
+function badPin(){try{localStorage.removeItem("pin")}catch(e){}location.reload()}
+const KEY="driver-trips-v2";
+const seed=[
+ {date:"2027-01-01",days:2,route:"Kakkam poil, Wayanad",who:"",notes:""},
+ {date:"2027-01-10",days:1,route:"Wayanad",who:"Noushad KK",notes:""},
+ {date:"2027-01-11",days:1,route:"Wayanad",who:"",notes:""},
+ {date:"2027-01-12",days:3,route:"Mysore, Ooty",who:"",notes:""},
+ {date:"2027-02-08",days:2,route:"Ooty",who:"",notes:""}
+].map((t,i)=>({...t,id:"s"+i}));
+let trips=null,seeded=false;
+try{const r=localStorage.getItem(KEY);if(r)trips=JSON.parse(r)}catch(e){}
+if(!trips){trips=API_URL?[]:seed;seeded=!API_URL}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(trips))}catch(e){}};
+async function api(body){if(!API_URL)return;
+  try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,token:TOKEN})});
+    const j=await r.json();if(j.ok===false){badPin();return}if(!j.ok)throw 0}catch(e){toast("സിങ്ക് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.",false)}}
+async function pull(){if(!API_URL)return;
+  try{const r=await fetch(API_URL+"?token="+encodeURIComponent(TOKEN));const j=await r.json();if(j&&j.ok===false){badPin();return}if(!Array.isArray(j))throw 0;
+    trips=j.map(t=>({...t,id:String(t.id),days:Number(t.days)||1}));save();render()}
+  catch(e){toast("ഷീറ്റിൽ നിന്ന് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല",false)}}
+const $=id=>document.getElementById(id);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addDays=(s,n)=>{const d=new Date(s+"T00:00");d.setDate(d.getDate()+n);return iso(d)};
+const endOf=t=>addDays(t.date,t.days-1);
+const covers=(t,k)=>t.date<=k&&k<=endOf(t);
+const dayTrips=k=>trips.filter(t=>covers(t,k));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HOL={"2026-12-25":"Christmas","2027-01-02":"Mannam Jayanthi","2027-01-26":"Republic Day","2027-03-06":"Maha Shivaratri","2027-03-10":"Id-ul-Fitr","2027-03-25":"Maundy Thursday","2027-03-26":"Good Friday","2027-03-28":"Easter","2027-04-14":"Ambedkar Jayanti","2027-04-15":"Vishu","2027-05-01":"Labour Day","2027-05-17":"Bakrid","2027-06-15":"Muharram","2027-08-02":"Karkidaka Vavu","2027-08-14":"Milad-i-Sherif","2027-08-15":"Independence Day","2027-08-24":"Sreekrishna Jayanthi","2027-08-28":"Ayyankali Jayanthi","2027-09-11":"First Onam","2027-09-12":"Thiruvonam","2027-09-13":"Third Onam","2027-09-14":"Fourth Onam","2027-09-15":"Sree Narayana Guru Jayanthi","2027-09-22":"Sree Narayana Guru Samadhi","2027-10-02":"Gandhi Jayanthi","2027-10-09":"Mahanavami","2027-10-10":"Vijayadashami","2027-10-29":"Deepavali","2027-12-25":"Christmas"};
+// Weekly off (Kerala): all Sundays + 2nd Saturday
+const offDay=k=>{const d=new Date(k+"T00:00"),w=d.getDay(),n=d.getDate();return w===0||(w===6&&n>=8&&n<=14)};
+let view=seeded?new Date(2027,0,1):new Date();view.setDate(1);
+let sel=seeded?"2027-01-01":iso(new Date());
+let editId=null,lastDeleted=null,toastT;
+$("dow").innerHTML=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>'<div'+(d==="Sun"?' class="off"':'')+'>'+d+'</div>').join("");
+
+function render(){
+  const y=view.getFullYear(),m=view.getMonth();
+  $("title").textContent=view.toLocaleString("en",{month:"long",year:"numeric"});
+  const start=new Date(y,m,1-(new Date(y,m,1).getDay()+6)%7),todayIso=iso(new Date());
+  let h="",busy=0;
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);
+    const k=iso(d),ts=dayTrips(k);
+    if(d.getMonth()===m&&ts.length)busy++;
+    const cls=["day",d.getMonth()!==m&&"out",k===todayIso&&"today",k===sel&&"sel",offDay(k)&&"off",HOL[k]&&"hol"].filter(Boolean).join(" ");
+    h+='<button class="'+cls+'" data-d="'+k+'" aria-label="'+k+'"><b>'+d.getDate()+"</b>"+(HOL[k]?'<span class="hn">'+HOL[k]+"</span>":"")+
+      ts.map(t=>{const n=Math.round((new Date(k)-new Date(t.date))/864e5)+1;
+        return '<span class="chip'+(n>1?" mid":"")+(t.who?" has":"")+'">'+esc(t.route)+(t.days>1?" ("+n+"/"+t.days+")":"")+(t.who?" · "+esc(t.who):"")+"</span>"}).join("")+"</button>";
+  }
+  $("grid").innerHTML=h;
+  $("stat").textContent="തിരക്കുള്ള ദിവസം: "+busy+" · ഒഴിവുള്ള ദിവസം: "+(new Date(y,m+1,0).getDate()-busy);
+  const mk=y+"-"+String(m+1).padStart(2,"0");
+  $("hols").innerHTML=Object.keys(HOL).filter(k=>k.startsWith(mk)).map(k=>'<span class="hchip">'+Number(k.slice(8))+" "+HOL[k]+"</span>").join("");
+  renderDay();
+}
+function renderDay(){
+  $("dayTitle").textContent=new Date(sel+"T00:00").toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long"});
+  const ts=dayTrips(sel);
+  $("list").innerHTML=ts.length?ts.map(t=>'<div class="trip"><div class="t">'+esc(t.route)+
+    '</div>'+(t.who?'<div><mark class="who">'+esc(t.who)+'</mark></div>':"")+'<div class="m">'+t.date+(t.days>1?" to "+endOf(t):"")+" · "+t.days+" ദിവസം"+
+    (t.notes?" · "+esc(t.notes):"")+
+    '</div><div class="acts"><button data-edit="'+t.id+'">തിരുത്തുക</button><button class="del" data-del="'+t.id+'">ഒഴിവാക്കുക</button></div></div>').join(""):
+    '<p class="empty">ഒഴിവുള്ള ദിവസം. ട്രിപ്പ് ചേർക്കാൻ + അമർത്തുക.</p>';
+  const why=[];
+  if(HOL[sel])why.push("Holiday: "+HOL[sel]);
+  const wd=new Date(sel+"T00:00").getDay();
+  if(wd===0)why.push("Sunday (weekly off)");else if(offDay(sel))why.push("2nd Saturday (weekly off)");
+  if(why.length)$("list").insertAdjacentHTML("afterbegin",'<div class="holnote">● '+why.join(" · ")+'</div>');
+}
+function toast(msg,undo){
+  $("toastMsg").textContent=msg;$("undo").style.display=undo?"":"none";
+  $("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),5000);
+}
+function openForm(t){
+  editId=t?t.id:null;
+  $("fTitle").textContent=t?"ട്രിപ്പ് തിരുത്തുക":"ട്രിപ്പ് ചേർക്കുക";
+  $("date").value=t?t.date:sel;$("days").value=t?t.days:1;
+  $("route").value=t?t.route:"";$("who").value=t?t.who:"";$("notes").value=t?t.notes:"";
+  $("warn").textContent="";
+  const set=[...new Set(["Wayanad","Ooty","Mysore","Munnar","Kodaikanal","Airport",...trips.map(x=>x.route)])].slice(0,8);
+  $("places").innerHTML=set.map(p=>'<button type="button" data-p="'+esc(p)+'">'+esc(p)+"</button>").join("");
+  $("dlg").showModal();
+  if(!t)setTimeout(()=>$("route").focus(),50);
+}
+$("places").onclick=e=>{const p=e.target.dataset.p;if(!p)return;const r=$("route");r.value=r.value.trim()?r.value.trim().replace(/,$/,"")+", "+p:p};
+$("dm").onclick=()=>{$("days").value=Math.max(1,(parseInt($("days").value)||1)-1)};
+$("dp").onclick=()=>{$("days").value=Math.min(60,(parseInt($("days").value)||1)+1)};
+$("cancel").onclick=()=>$("dlg").close();
+$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))$("dlg").close()});
+$("add").onclick=$("fab").onclick=()=>openForm();
+$("grid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;sel=b.dataset.d;
+  const d=new Date(sel+"T00:00");if(d.getMonth()!==view.getMonth())view=new Date(d.getFullYear(),d.getMonth(),1);render();
+  if(matchMedia("(max-width:819px)").matches)$("list").scrollIntoView({behavior:"smooth",block:"nearest"})};
+$("list").onclick=e=>{
+  const ed=e.target.dataset.edit,del=e.target.dataset.del;
+  if(ed)openForm(trips.find(t=>t.id===ed));
+  if(del){lastDeleted=trips.find(t=>t.id===del);trips=trips.filter(t=>t.id!==del);save();api({action:"delete",id:del});render();toast("ട്രിപ്പ് ഒഴിവാക്കി",true)}
+};
+$("undo").onclick=()=>{if(lastDeleted){trips.push(lastDeleted);api({action:"save",trip:lastDeleted});lastDeleted=null;save();render()}$("toast").classList.remove("on")};
+$("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render()};
+$("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$("today").onclick=()=>{view=new Date();view.setDate(1);sel=iso(new Date());render()};
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const t={id:editId||Date.now()+"",date:$("date").value,days:Math.max(1,parseInt($("days").value)||1),route:$("route").value.trim(),who:$("who").value.trim(),notes:$("notes").value.trim()};
+  const clash=trips.find(o=>o.id!==t.id&&o.date<=endOf(t)&&t.date<=endOf(o));
+  if(clash){$("warn").textContent="ഈ തീയതികളിൽ മറ്റൊരു ട്രിപ്പ് ഉണ്ട്: "+clash.route+" ("+clash.date+" to "+endOf(clash)+")";return}
+  trips=trips.filter(o=>o.id!==t.id);trips.push(t);save();api({action:"save",trip:t});
+  sel=t.date;view=new Date(sel+"T00:00");view.setDate(1);
+  $("dlg").close();render();toast("ട്രിപ്പ് സേവ് ചെയ്തു",false);
+};
+render();
+pull();
+</script>
+</body>
+</html>
