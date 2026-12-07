@@ -58,6 +58,21 @@ label,.dow div,.stat{font-weight:700}
 .trip .m,.empty{color:#46535f;font-weight:600}
 .chip{font-weight:700}
 .chip.has{background:#ffe066;color:#3a2e00}
+.day.trip,.day.hol.trip,.day.today.trip{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.day.today.trip{box-shadow:inset 0 0 0 2px #ffd54f}
+.day.trip b,.day.trip.off b{color:#fff}
+.day.trip .chip{background:rgba(255,255,255,.22);color:#fff}
+.day.trip .chip.has{background:#ffe066;color:#3a2e00}
+.day.trip .chip.mid{margin:0;padding-left:4px;border-radius:4px}
+.day.trip .hn{color:#ffd6d2}
+.bar{position:fixed;top:0;left:0;right:0;height:4px;z-index:50;overflow:hidden;display:none;background:#cfe9d4}
+.bar::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:#2e7d32;animation:ld 1s ease-in-out infinite}
+@keyframes ld{0%{left:-40%}100%{left:100%}}
+.load{display:none;align-items:center;gap:8px;margin-top:8px;color:#2e7d32;font-weight:800;font-size:13px}
+.load::before{content:"";width:14px;height:14px;border:2px solid #2e7d32;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+body.loading .bar{display:block}
+body.loading .load{display:flex}
 .day.off b,.dow .off{color:#d32f2f}
 .day.hol{background:#fdecea;border-color:#f3b7b1}
 .day.today.hol{background:var(--today)}
@@ -76,8 +91,7 @@ section{padding:10px}
 h1{font-size:16px}
 header{gap:4px}
 .day{min-height:56px;padding:3px 2px}
-.chip{font-size:0;height:6px;padding:0;border-radius:3px}
-.chip.mid{margin:0 -2px;border-radius:0}
+.chip{font-size:9px;line-height:1.15;height:auto;padding:1px 3px;border-radius:4px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .fab{display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--accent);color:var(--accent-ink);border:0;border-radius:28px;min-height:52px;padding:0 20px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .top .primary{display:none}
@@ -85,6 +99,7 @@ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;pad
 </style>
 </head>
 <body>
+<div class="bar"></div>
 <main>
   <section>
     <header>
@@ -97,6 +112,7 @@ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;pad
     <div class="grid" id="grid"></div>
     <div class="stat" id="stat"></div>
     <div class="hols" id="hols"></div>
+    <div class="load" id="load">ഷീറ്റിൽ നിന്ന് ലോഡ് ചെയ്യുന്നു…</div>
   </section>
   <section>
     <div class="top"><h2 id="dayTitle"></h2><button class="primary" id="add">+ ട്രിപ്പ് ചേർക്കുക</button></div>
@@ -145,10 +161,13 @@ let trips=null,seeded=false;
 try{const r=localStorage.getItem(KEY);if(r)trips=JSON.parse(r)}catch(e){}
 if(!trips){trips=API_URL?[]:seed;seeded=!API_URL}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(trips))}catch(e){}};
-async function api(body){if(!API_URL)return;
+let busyN=0;function busy(d){busyN+=d;document.body.classList.toggle("loading",busyN>0)}
+async function api(body){if(!API_URL)return;busy(1);try{await apiInner(body)}finally{busy(-1)}}
+async function apiInner(body){
   try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,token:TOKEN})});
     const j=await r.json();if(j.ok===false){badPin();return}if(!j.ok)throw 0}catch(e){toast("സിങ്ക് പരാജയപ്പെട്ടു ["+(e&&e.message||e)+"]",false)}}
-async function pull(){if(!API_URL)return;
+async function pull(){if(!API_URL)return;busy(1);try{await pullInner()}finally{busy(-1)}}
+async function pullInner(){
   try{const r=await fetch(API_URL+"?token="+encodeURIComponent(TOKEN));const j=await r.json();if(j&&j.ok===false){badPin();return}if(!Array.isArray(j))throw new Error("bad data");
     trips=j.map(t=>({...t,id:String(t.id),days:Number(t.days)||1}));save();render()}
   catch(e){toast("ഷീറ്റിൽ നിന്ന് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല ["+(e&&e.message||e)+"]",false)}}
@@ -176,7 +195,7 @@ function render(){
     const d=new Date(start);d.setDate(start.getDate()+i);
     const k=iso(d),ts=dayTrips(k);
     if(d.getMonth()===m&&ts.length)busy++;
-    const cls=["day",d.getMonth()!==m&&"out",k===todayIso&&"today",k===sel&&"sel",offDay(k)&&"off",HOL[k]&&"hol"].filter(Boolean).join(" ");
+    const cls=["day",d.getMonth()!==m&&"out",k===todayIso&&"today",k===sel&&"sel",offDay(k)&&"off",HOL[k]&&"hol",ts.length&&"trip"].filter(Boolean).join(" ");
     h+='<button class="'+cls+'" data-d="'+k+'" aria-label="'+k+'"><b>'+d.getDate()+"</b>"+(HOL[k]?'<span class="hn">'+HOL[k]+"</span>":"")+
       ts.map(t=>{const n=Math.round((new Date(k)-new Date(t.date))/864e5)+1;
         return '<span class="chip'+(n>1?" mid":"")+(t.who?" has":"")+'">'+esc(t.route)+(t.days>1?" ("+n+"/"+t.days+")":"")+(t.who?" · "+esc(t.who):"")+"</span>"}).join("")+"</button>";
