@@ -129,7 +129,7 @@ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;pad
   </form>
 </dialog>
 <script>
-const API_URL="https://script.google.com/macros/s/AKfycbw6-P7q2tuk3_GcNRad9I5mrvhrn5R5GNkHngWXVAsaXCM5LHbrd6eZ85FSQ3Fsa6EKLA/exec";   // paste your Apps Script Web App URL (ends with /exec)
+const API_URL="https://script.google.com/macros/s/AKfycbywVDgvNGvQ9Rz0TGiRpTSfMZPyLrn002nCRz8aet1KZSV-MgXgPyNma4LJfNPdB_RXzQ/exec";   // paste your Apps Script Web App URL (ends with /exec)
 let TOKEN="";try{TOKEN=localStorage.getItem("pin")||""}catch(e){}
 if(!TOKEN&&API_URL){TOKEN=prompt("PIN")||"";try{localStorage.setItem("pin",TOKEN)}catch(e){}}
 function badPin(){try{localStorage.removeItem("pin")}catch(e){}location.reload()}
