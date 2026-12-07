@@ -147,11 +147,11 @@ if(!trips){trips=API_URL?[]:seed;seeded=!API_URL}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(trips))}catch(e){}};
 async function api(body){if(!API_URL)return;
   try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,token:TOKEN})});
-    const j=await r.json();if(j.ok===false){badPin();return}if(!j.ok)throw 0}catch(e){toast("സിങ്ക് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.",false)}}
+    const j=await r.json();if(j.ok===false){badPin();return}if(!j.ok)throw 0}catch(e){toast("സിങ്ക് പരാജയപ്പെട്ടു ["+(e&&e.message||e)+"]",false)}}
 async function pull(){if(!API_URL)return;
-  try{const r=await fetch(API_URL+"?token="+encodeURIComponent(TOKEN));const j=await r.json();if(j&&j.ok===false){badPin();return}if(!Array.isArray(j))throw 0;
+  try{const r=await fetch(API_URL+"?token="+encodeURIComponent(TOKEN));const j=await r.json();if(j&&j.ok===false){badPin();return}if(!Array.isArray(j))throw new Error("bad data");
     trips=j.map(t=>({...t,id:String(t.id),days:Number(t.days)||1}));save();render()}
-  catch(e){toast("ഷീറ്റിൽ നിന്ന് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല",false)}}
+  catch(e){toast("ഷീറ്റിൽ നിന്ന് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല ["+(e&&e.message||e)+"]",false)}}
 const $=id=>document.getElementById(id);
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const addDays=(s,n)=>{const d=new Date(s+"T00:00");d.setDate(d.getDate()+n);return iso(d)};
